@@ -1,0 +1,97 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Telão - Melhores do Ano 2026</title><link rel="stylesheet" href="estilo.css">
+<style>
+html,body{height:100%;overflow:hidden;background:#000}
+#palco{position:absolute;left:50%;top:50%;width:1600px;height:900px;background:#4B19D6;transform-origin:0 0}
+#slide{width:100%;height:100%}
+#voto{position:absolute;inset:0;padding:40px 60px}
+#voto h1{font-size:96px;text-align:center}
+#graf{position:absolute;left:60px;top:200px;width:1150px;height:640px;font-size:24px}
+#barras{display:flex;gap:18px;height:560px;align-items:flex-end;padding:20px}
+.col{flex:1;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.col i{display:block;background:#FF4FD8;border:3px solid #14104a;min-height:6px;transition:height .4s}
+.col:nth-child(even) i{background:#00A8FF}
+.col span{font-size:22px;padding-top:8px;overflow-wrap:anywhere}
+.col em{font-style:normal;font-size:36px}
+#entrar{position:absolute;right:60px;top:200px;width:300px;text-align:center;font-size:20px}
+#qr svg{width:260px;height:260px;display:block;margin:auto}
+#url{font-family:'Courier Prime',monospace;font-size:17px;overflow-wrap:anywhere;margin-top:8px}
+.caixa{position:fixed;inset:0;background:rgba(20,16,74,.85);display:flex;align-items:center;justify-content:center;z-index:20}
+.caixa form{width:min(520px,92vw)}
+.caixa input,.caixa textarea{width:100%;padding:.6em;margin-bottom:10px}
+#nav{position:fixed;right:8px;bottom:8px;display:flex;gap:6px;opacity:.25;z-index:10}
+#nav:hover,#nav:focus-within{opacity:1}
+#nav button{font-size:16px;padding:.4em .8em}
+</style></head><body>
+<div id="palco">
+  <img id="slide" alt="">
+  <div id="voto" hidden><h1 id="titulo"></h1>
+    <div id="graf" class="janela"><div class="barra"><span id="total"></span><b>X</b></div><div id="barras"></div></div>
+    <div id="entrar" class="janela"><div class="barra"><span>vote pelo celular</span><b>X</b></div><div class="corpo"><div id="qr"></div><p id="url"></p></div></div>
+  </div>
+</div>
+<div id="status" style="position:fixed;left:8px;bottom:8px;font:14px monospace;z-index:10">conectando...</div>
+<div id="nav"><button class="btn" id="ant">◀</button><button class="btn" id="prox">▶</button><button class="btn" id="bqr">Convite</button><button class="btn" id="benq">Enquete</button><button class="btn" id="bzer">Zerar</button><button class="btn" id="bfull">Tela cheia</button></div>
+<div id="convite" class="caixa" hidden><div class="janela" style="text-align:center"><div class="barra"><span>entre na festa</span></div><div class="corpo"><div id="qr2"></div><p id="url2" style="max-width:420px;overflow-wrap:anywhere;margin:10px 0"></p><button class="btn" id="fconv">Fechar</button></div></div></div>
+<div id="nova" class="caixa" hidden><form class="janela"><div class="barra"><span>nova enquete</span></div><div class="corpo"><input id="perg" placeholder="Pergunta"><textarea id="ops" rows="5" placeholder="Uma opção por linha"></textarea><button class="btn">Abrir</button> <button type="button" class="btn" id="canc">Cancelar</button></div></form></div>
+<script src="qr.js"></script><script src="mqtt.min.js"></script><script src="comum.js"></script>
+<script>
+let e={passo:0,votos:{},enquete:null,rodada:Date.now()},envia,priv,GUARDA;
+const vistas=new Set();
+function aberta(){
+  if(e.enquete)return{id:e.rodada+e.enquete.id,titulo:e.enquete.pergunta,opcoes:e.enquete.opcoes};
+  const p=PASSOS[e.passo];return p.cat===undefined?null:{id:e.rodada+'c'+p.cat,titulo:CATEGORIAS[p.cat],opcoes:NOMES};
+}
+function publico(){
+  const v=aberta();if(v){v.contagem=v.opcoes.map(()=>0);for(const i of Object.values(e.votos[v.id]||{}))v.contagem[i]++}
+  return{seq:Date.now(),passo:e.passo,votacao:v};
+}
+async function espalha(){
+  const s=JSON.stringify(publico()),a=para64(await crypto.subtle.sign(alg,priv,enc.encode(s)));
+  envia('estado',{s,a},true);
+}
+async function desenha(){
+  const s=publico(),v=s.votacao,n=PASSOS[e.passo].n;
+  $('slide').hidden=!!v;$('voto').hidden=!v;
+  if(v){
+    $('titulo').textContent=v.titulo;
+    const t=v.contagem.reduce((a,b)=>a+b,0),m=Math.max(1,...v.contagem);
+    $('total').textContent=t+(t===1?' voto':' votos');
+    if($('barras').dataset.id!==v.id){$('barras').dataset.id=v.id;$('barras').replaceChildren(...v.opcoes.map(n=>{const d=document.createElement('div');d.className='col';d.append(document.createElement('em'),document.createElement('i'),document.createElement('span'));d.lastChild.textContent=n;return d}))}
+    [...$('barras').children].forEach((d,i)=>{d.children[0].textContent=v.contagem[i];d.children[1].style.height=(v.contagem[i]/m*400)+'px'});
+  }
+  $('benq').textContent=e.enquete?'Fechar enquete':'Enquete';
+  if(!v){const u=await slide(n);if(PASSOS[e.passo].n===n)$('slide').src=u;
+    const prox=PASSOS.slice(e.passo+1).find(p=>p.n);if(prox)slide(prox.n).catch(()=>{})}
+}
+function mudou(){try{localStorage.setItem(GUARDA,JSON.stringify(e))}catch(x){}desenha().catch(()=>$('status').textContent='não consegui abrir o slide');espalha()}
+const ir=d=>{e.passo=Math.max(0,Math.min(PASSOS.length-1,e.passo+d));e.enquete=null;mudou()};
+function escala(){const k=Math.min(innerWidth/1600,innerHeight/900);$('palco').style.transform=`scale(${k}) translate(-50%,-50%)`}
+addEventListener('resize',escala);escala();
+(async()=>{
+  try{await prepara();priv=await crypto.subtle.importKey('jwk',jwk(H.get('s')),curva,false,['sign'])}catch(x){$('status').textContent='Use o link completo do apresentador.';return}
+  GUARDA=sala;try{e=JSON.parse(localStorage.getItem(GUARDA))||e}catch(x){}
+  const link=new URL('index.html',location.href);link.hash='k='+H.get('k')+'&p='+H.get('p');
+  const q=qrcode(0,'L');q.addData(link.href);q.make();
+  for(const id of ['qr','qr2'])$(id).innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true});
+  $('qr2').firstChild.style.cssText='width:420px;max-width:100%';
+  $('url').textContent='aponte a câmera';
+  $('url2').textContent=link.href;
+  envia=liga(['v','r'],(t,m)=>{
+    if(t==='r'){if(EMOJIS.includes(m.e)&&!vistas.has(m.i)){vistas.add(m.i);voa(m.e)}return}
+    const v=aberta();
+    if(v&&m.id===v.id&&Number.isInteger(m.opcao)&&m.opcao>=0&&m.opcao<v.opcoes.length){
+      const urna=e.votos[v.id]||={};if(urna[m.quem]!==m.opcao){urna[m.quem]=m.opcao;mudou()}}
+  },ok=>{$('status').textContent=ok?'● online':'sem conexão...';if(ok)setTimeout(espalha,300)});
+  $('prox').onclick=()=>ir(1);$('ant').onclick=()=>ir(-1);$('slide').onclick=()=>ir(1);
+  addEventListener('keydown',k=>{if(k.target.matches('input,textarea'))return;if(['ArrowRight','PageDown',' '].includes(k.key)){k.preventDefault();ir(1)}if(['ArrowLeft','PageUp'].includes(k.key)){k.preventDefault();ir(-1)}});
+  $('bqr').onclick=()=>$('convite').hidden=false;$('fconv').onclick=()=>$('convite').hidden=true;
+  $('benq').onclick=()=>{if(e.enquete){e.enquete=null;mudou()}else $('nova').hidden=false};
+  $('canc').onclick=()=>$('nova').hidden=true;
+  $('nova').querySelector('form').onsubmit=ev=>{ev.preventDefault();const o=$('ops').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,8),p=$('perg').value.trim();
+    if(p&&o.length>1){e.enquete={id:'e'+Date.now(),pergunta:p,opcoes:o};$('nova').hidden=true;mudou()}};
+  $('bzer').onclick=()=>{if(confirm('Apagar todos os votos e voltar para a capa?')){e={passo:0,votos:{},enquete:null,rodada:Date.now()};mudou()}};
+  $('bfull').onclick=()=>document.documentElement.requestFullscreen();
+  desenha();setInterval(espalha,7000);
+})();
+</script></body></html>

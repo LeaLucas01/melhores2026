@@ -1,0 +1,50 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Melhores do Ano 2026</title><link rel="stylesheet" href="estilo.css">
+<style>
+main{max-width:560px;margin:auto;padding:12px 12px 90px}
+h1{font-size:30px;text-align:center;margin:8px 0 12px}
+#slide{width:100%;display:block;border:3px solid #fff;box-shadow:8px 8px 0 rgba(0,0,0,.25)}
+#opcoes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#aviso{text-align:center;margin-top:12px;font-family:'Courier Prime',monospace}
+#reagir{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:#2a0d80;padding:10px}
+#reagir button{font-size:30px;background:none;border:0;cursor:pointer}
+</style></head><body><main>
+<h1>Melhores do Ano 2026</h1>
+<img id="slide" alt="Slide atual da apresentação" hidden>
+<div id="voto" class="janela" hidden><div class="barra"><span>votacao.exe</span><b>X</b></div>
+<div class="corpo"><p id="titulo" style="font-size:22px;margin-bottom:12px"></p><div id="opcoes"></div></div></div>
+<p id="aviso">Conectando...</p>
+</main><div id="reagir"></div>
+<script src="mqtt.min.js"></script><script src="comum.js"></script>
+<script>
+let quem;try{quem=localStorage.getItem('quem')}catch(e){}
+if(!quem){quem=para64(crypto.getRandomValues(new Uint8Array(12)));try{localStorage.setItem('quem',quem)}catch(e){}}
+let estado=null,seq=0,envia,desenhada='',meus={};
+try{meus=JSON.parse(localStorage.getItem('meus'))||{}}catch(e){}
+const votaDeNovo=()=>{const v=estado&&estado.votacao;if(v&&meus[v.id]!==undefined)envia('v',{quem,id:v.id,opcao:meus[v.id]})};
+async function mostra(){
+  const s=estado,v=s.votacao,n=PASSOS[s.passo].n;
+  $('voto').hidden=!v;$('slide').hidden=!!v||!n;
+  if(v){
+    if(desenhada!==v.id){desenhada=v.id;$('titulo').textContent=v.titulo;
+      $('opcoes').replaceChildren(...v.opcoes.map((nome,i)=>{const b=document.createElement('button');b.className='btn';b.textContent=nome;
+        b.onclick=()=>{meus[v.id]=i;try{localStorage.setItem('meus',JSON.stringify(meus))}catch(e){}votaDeNovo();mostra()};return b}))}
+    [...$('opcoes').children].forEach((b,i)=>b.classList.toggle('sel',meus[v.id]===i));
+  }
+  $('aviso').textContent=v?(meus[v.id]===undefined?'Quem leva essa? Toque em um nome.':'Voto registrado! Dá para trocar enquanto estiver aberto.'):'Acompanhe aqui. A votação abre sozinha.';
+  if(n&&!v){const u=await slide(n);if(estado===s)$('slide').src=u}
+}
+(async()=>{
+  try{await prepara()}catch(e){$('aviso').textContent='Link incompleto. Peça o link ou o QR code de novo.';return}
+  const pub=await crypto.subtle.importKey('jwk',jwk(),curva,false,['verify']);
+  $('aviso').textContent='Esperando o apresentador...';
+  envia=liga(['estado'],async(t,m)=>{
+    if(!await crypto.subtle.verify(alg,pub,de64(m.a),enc.encode(m.s)))return;
+    const s=JSON.parse(m.s);if(s.seq<=seq)return;seq=s.seq;estado=s;mostra().catch(()=>{});
+  },ok=>{if(!ok)$('aviso').textContent='Sem conexão, tentando de novo...'});
+  setInterval(votaDeNovo,5000);
+  let ultima=0;
+  for(const e of EMOJIS){const b=document.createElement('button');b.textContent=e;b.setAttribute('aria-label','Reagir '+e);
+    b.onclick=()=>{if(Date.now()-ultima<700)return;ultima=Date.now();envia('r',{i:para64(crypto.getRandomValues(new Uint8Array(6))),e});voa(e)};$('reagir').append(b)}
+})();
+</script></body></html>

@@ -1,0 +1,16 @@
+@font-face{font-family:Anton;src:url(anton.woff2)}
+@font-face{font-family:Montserrat;font-weight:700;src:url(montserrat.woff2)}
+@font-face{font-family:'Courier Prime';font-weight:700;src:url(courier.woff2)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#4B19D6;color:#fff;font-family:Montserrat,sans-serif;font-weight:700}
+h1{font-family:Anton,Impact,sans-serif;font-weight:400;text-shadow:.07em .07em 0 #FF4FD8;line-height:1.1}
+.janela{background:#ECE9D8;color:#14104a;border:3px solid #0A58CA;box-shadow:8px 8px 0 rgba(0,0,0,.25)}
+.barra{background:linear-gradient(#2a86ff,#0A58CA);color:#fff;font-family:'Courier Prime',monospace;padding:.35em .6em;display:flex;justify-content:space-between}
+.barra b{background:#e0442c;padding:0 .4em;border:1px solid #fff}
+.corpo{padding:1em}
+button,input,textarea{font:inherit}
+.btn{background:#fff;color:#14104a;border:3px solid #00A8FF;border-radius:8px;padding:.7em;cursor:pointer}
+.btn.sel{background:#FF4FD8;border-color:#fff;color:#fff}
+[hidden]{display:none!important}
+.voa{position:fixed;bottom:-60px;font-size:48px;pointer-events:none;animation:voa 4s ease-out forwards;z-index:9}
+@keyframes voa{to{transform:translateY(-85vh);opacity:0}}
