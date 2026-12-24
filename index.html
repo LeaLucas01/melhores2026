@@ -8,30 +8,47 @@ h1{font-size:30px;text-align:center;margin:8px 0 12px}
 #aviso{text-align:center;margin-top:12px;font-family:'Courier Prime',monospace}
 #reagir{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:#2a0d80;padding:10px}
 #reagir button{font-size:30px;background:none;border:0;cursor:pointer}
+#livre input,#livre select{width:100%;padding:.6em;margin-bottom:10px;font:inherit}
+#livre>button{width:100%}#chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}#chips button{padding:.3em .7em;font-size:14px}
+#minhas{margin-top:12px;font-size:14px}
 </style></head><body><main>
 <h1>Melhores do Ano 2026</h1>
 <img id="slide" alt="Slide atual da apresentação" hidden>
 <div id="voto" class="janela" hidden><div class="barra"><span>votacao.exe</span><b>X</b></div>
-<div class="corpo"><p id="titulo" style="font-size:22px;margin-bottom:12px"></p><div id="opcoes"></div></div></div>
+<div class="corpo"><p id="titulo" style="font-size:22px;margin-bottom:12px"></p><div id="opcoes"></div>
+<form id="livre" hidden><input id="cat" maxlength="40" placeholder="Nome da categoria" autocomplete="off"><select id="quemleva"></select><button class="btn">Votar</button><div id="chips"></div><div id="minhas"></div></form></div></div>
 <p id="aviso">Conectando...</p>
 </main><div id="reagir"></div>
-<script src="mqtt.min.js"></script><script src="comum.js"></script>
+<script src="mqtt.min.js"></script><script src="comum.js?v=2"></script>
 <script>
 let quem;try{quem=localStorage.getItem('quem')}catch(e){}
 if(!quem){quem=para64(crypto.getRandomValues(new Uint8Array(12)));try{localStorage.setItem('quem',quem)}catch(e){}}
 let estado=null,seq=0,envia,desenhada='',meus={};
 try{meus=JSON.parse(localStorage.getItem('meus'))||{}}catch(e){}
-const votaDeNovo=()=>{const v=estado&&estado.votacao;if(v&&meus[v.id]!==undefined)envia('v',{quem,id:v.id,opcao:meus[v.id]})};
+const guarda=()=>{try{localStorage.setItem('meus',JSON.stringify(meus))}catch(e){}};
+const votaDeNovo=()=>{const v=estado&&estado.votacao;if(!v||meus[v.id]===undefined)return;
+  if(v.livre)for(const s of Object.values(meus[v.id]))envia('v',{quem,id:v.id,cat:s.c,opcao:s.i});else envia('v',{quem,id:v.id,opcao:meus[v.id]})};
+function mostraLivre(v){
+  $('chips').replaceChildren(...v.sugestoes.map(([c])=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=c;b.onclick=()=>$('cat').value=c;return b}));
+  $('minhas').replaceChildren(...Object.values(meus[v.id]||{}).map(s=>{const p=document.createElement('p');p.textContent='✓ '+s.c+': '+NOMES[s.i];return p}));
+}
+$('quemleva').append(new Option('Quem leva?',''),...NOMES.map((n,i)=>new Option(n,i)));
+$('livre').onsubmit=ev=>{ev.preventDefault();const v=estado&&estado.votacao,c=$('cat').value.trim(),i=$('quemleva').value;
+  if(!v||!v.livre)return;if(!c||i===''){$('aviso').textContent='Escreva a categoria e escolha um nome.';return}
+  const m=meus[v.id]||={},k=norma(c);if(!m[k]&&Object.keys(m).length>=5){$('aviso').textContent='Máximo de 5 categorias por pessoa.';return}
+  m[k]={c,i:+i};guarda();votaDeNovo();$('cat').value='';$('quemleva').value='';mostraLivre(v);$('aviso').textContent='Voto enviado!'};
 async function mostra(){
   const s=estado,v=s.votacao,n=PASSOS[s.passo].n;
   $('voto').hidden=!v;$('slide').hidden=!!v||!n;
   if(v){
-    if(desenhada!==v.id){desenhada=v.id;$('titulo').textContent=v.titulo;
-      $('opcoes').replaceChildren(...v.opcoes.map((nome,i)=>{const b=document.createElement('button');b.className='btn';b.textContent=nome;
+    $('opcoes').hidden=!!v.livre;$('livre').hidden=!v.livre;
+    if(v.livre)mostraLivre(v);
+    if(desenhada!==v.id){desenhada=v.id;$('titulo').textContent=v.titulo;$('cat').value='';
+      $('opcoes').replaceChildren(...(v.opcoes||[]).map((nome,i)=>{const b=document.createElement('button');b.className='btn';b.textContent=nome;
         b.onclick=()=>{meus[v.id]=i;try{localStorage.setItem('meus',JSON.stringify(meus))}catch(e){}votaDeNovo();mostra()};return b}))}
-    [...$('opcoes').children].forEach((b,i)=>b.classList.toggle('sel',meus[v.id]===i));
+    if(!v.livre)[...$('opcoes').children].forEach((b,i)=>b.classList.toggle('sel',meus[v.id]===i));
   }
-  $('aviso').textContent=v?(meus[v.id]===undefined?'Quem leva essa? Toque em um nome.':'Voto registrado! Dá para trocar enquanto estiver aberto.'):'Acompanhe aqui. A votação abre sozinha.';
+  $('aviso').textContent=v?(v.livre?'Invente uma categoria, ou toque numa que já existe.':meus[v.id]===undefined?'Quem leva essa? Toque em um nome.':'Voto registrado! Dá para trocar enquanto estiver aberto.'):'Acompanhe aqui. A votação abre sozinha.';
   if(n&&!v){const u=await slide(n);if(estado===s)$('slide').src=u}
 }
 (async()=>{

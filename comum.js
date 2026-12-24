@@ -2,7 +2,8 @@ const NOMES=['Emília','Fernanda','Frank','Josemir','Leandra','Leandro','Rúbia'
 const CATEGORIAS=['Fígado de ferro','Patrocinador de mecânico','Boca de sacola','Garfo do ano','Sócio da Shopee','Tia do docinho','Rengo do ano','Estagiário do Léo Dias','Rei do drama','Desligado do ano','Miss simpatia','Tombo do ano','Topa tudo do ano','Turista de academia','Relógio suíço','Inimigo das minorias','O pioral do ZAP'];
 const EMOJIS=['😂','👏','😱','🔥','❤️','🙄'];
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
-const PASSOS=[{n:1}];CATEGORIAS.forEach((c,i)=>PASSOS.push({n:2*i+2},{cat:i},{n:2*i+3}));PASSOS.push({n:36});
+const PASSOS=[{n:1}];CATEGORIAS.forEach((c,i)=>PASSOS.push({n:2*i+2},{cat:i},{n:2*i+3}));PASSOS.push({aberta:true},{n:36});
+const norma=s=>s.trim().replace(/\s+/g,' ').toLowerCase();
 const $=id=>document.getElementById(id);
 const H=new URLSearchParams(location.hash.slice(1));
 const de64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
