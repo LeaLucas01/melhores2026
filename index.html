@@ -15,7 +15,7 @@ h1{font-size:30px;text-align:center;margin:8px 0 12px}
 <h1>Melhores do Ano 2026</h1>
 <img id="slide" alt="Slide atual da apresentação" hidden>
 <div id="voto" class="janela" hidden><div class="barra"><span>votacao.exe</span><b>X</b></div>
-<div class="corpo"><p id="titulo" style="font-size:22px;margin-bottom:12px"></p><div id="opcoes"></div>
+<div class="corpo"><p id="titulo" style="font-size:22px;margin-bottom:12px"></p><p id="sub" hidden style="font-family:'Courier Prime',monospace;margin:-10px 0 12px">● votação ao vivo</p><div id="opcoes"></div>
 <form id="livre" hidden><input id="cat" maxlength="40" placeholder="Nome da categoria" autocomplete="off"><select id="quemleva"></select><button class="btn">Votar</button><div id="chips"></div><div id="minhas"></div></form></div></div>
 <p id="aviso">Conectando...</p>
 </main><div id="reagir"></div>
@@ -41,9 +41,9 @@ async function mostra(){
   const s=estado,v=s.votacao,n=PASSOS[s.passo].n;
   $('voto').hidden=!v;$('slide').hidden=!!v||!n;
   if(v){
-    $('opcoes').hidden=!!v.livre;$('livre').hidden=!v.livre;
+    $('sub').hidden=!v.livre;$('titulo').textContent=v.livre?'War room':v.titulo;$('opcoes').hidden=!!v.livre;$('livre').hidden=!v.livre;
     if(v.livre)mostraLivre(v);
-    if(desenhada!==v.id){desenhada=v.id;$('titulo').textContent=v.titulo;$('cat').value='';
+    if(desenhada!==v.id){desenhada=v.id;$('cat').value='';
       $('opcoes').replaceChildren(...(v.opcoes||[]).map((nome,i)=>{const b=document.createElement('button');b.className='btn';b.textContent=nome;
         b.onclick=()=>{meus[v.id]=i;try{localStorage.setItem('meus',JSON.stringify(meus))}catch(e){}votaDeNovo();mostra()};return b}))}
     if(!v.livre)[...$('opcoes').children].forEach((b,i)=>b.classList.toggle('sel',meus[v.id]===i));
