@@ -37,7 +37,7 @@ html,body{height:100%;overflow:hidden;background:#000}
 <div id="nav"><button class="btn" id="ant">◀</button><button class="btn" id="prox">▶</button><button class="btn" id="bqr">Convite</button><button class="btn" id="benq">Enquete</button><button class="btn" id="bzer">Zerar</button><button class="btn" id="bfull">Tela cheia</button></div>
 <div id="convite" class="caixa" hidden><div class="janela" style="text-align:center"><div class="barra"><span>entre na festa</span></div><div class="corpo"><div id="qr2"></div><p id="url2" style="max-width:420px;overflow-wrap:anywhere;margin:10px 0"></p><button class="btn" id="fconv">Fechar</button></div></div></div>
 <div id="nova" class="caixa" hidden><form class="janela"><div class="barra"><span>nova enquete</span></div><div class="corpo"><input id="perg" placeholder="Pergunta"><textarea id="ops" rows="5" placeholder="Uma opção por linha"></textarea><button class="btn">Abrir</button> <button type="button" class="btn" id="canc">Cancelar</button></div></form></div>
-<script src="qr.js"></script><script src="mqtt.min.js"></script><script src="comum.js?v=2"></script>
+<script src="qr.js"></script><script src="mqtt.min.js"></script><script src="comum.js?v=3"></script>
 <script>
 let e={passo:0,votos:{},enquete:null,rodada:Date.now()},envia,priv,GUARDA;
 const vistas=new Set();
@@ -80,7 +80,7 @@ function escala(){const k=Math.min(innerWidth/1600,innerHeight/900);$('palco').s
 addEventListener('resize',escala);escala();
 (async()=>{
   try{await prepara();priv=await crypto.subtle.importKey('jwk',jwk(H.get('s')),curva,false,['sign'])}catch(x){$('status').textContent='Use o link completo do apresentador.';return}
-  GUARDA=sala;try{e=JSON.parse(localStorage.getItem(GUARDA))||e}catch(x){}
+  GUARDA=sala+'/3';try{e=JSON.parse(localStorage.getItem(GUARDA))||e}catch(x){}
   const link=new URL('index.html',location.href);link.hash='k='+H.get('k')+'&p='+H.get('p');
   const q=qrcode(0,'L');q.addData(link.href);q.make();
   for(const id of ['qr','qr2'])$(id).innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true});

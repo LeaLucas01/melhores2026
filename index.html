@@ -19,7 +19,7 @@ h1{font-size:30px;text-align:center;margin:8px 0 12px}
 <form id="livre" hidden><input id="cat" maxlength="40" placeholder="Nome da categoria" autocomplete="off"><select id="quemleva"></select><button class="btn">Votar</button><div id="chips"></div><div id="minhas"></div></form></div></div>
 <p id="aviso">Conectando...</p>
 </main><div id="reagir"></div>
-<script src="mqtt.min.js"></script><script src="comum.js?v=2"></script>
+<script src="mqtt.min.js"></script><script src="comum.js?v=3"></script>
 <script>
 let quem;try{quem=localStorage.getItem('quem')}catch(e){}
 if(!quem){quem=para64(crypto.getRandomValues(new Uint8Array(12)));try{localStorage.setItem('quem',quem)}catch(e){}}
